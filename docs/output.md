@@ -25,7 +25,7 @@ Add `set -o pipefail` when you pipe the output, so input errors still fail.
 
 <!-- sample: uvproj -p 3.13 -t linux-aarch64,musl-aarch64 -->
 ```text
-wheelgap 0.18.0 · uv.lock · 5 packages · Python 3.13
+wheelgap 0.19.0 · uv.lock · 5 packages · Python 3.13
 
 package                  version  linux-aarch64  musl-aarch64
 fastlib                  2.0.0    ● source       ● source
@@ -552,7 +552,9 @@ values have `kind` and that kind's keys:
   `--deps` or for a `uv.lock`, `held_back`: another package in the resolved tree or the lock requires a range that rules out the newer release
   with the wheel; for a `uv.lock`, only when that package can't be upgraded with it, or the release of the gap
   package uv would land on with it has no wheel there, as [`--fix`](cli.md#fix) describes; otherwise the fix is an
-  `upgrade` to that release, whose `how` names both), `abi3_only` and `build_packages` (`null`, or with [`--build-info`](#build-info) the distro
+  `upgrade` to that release, whose `how` names both; from 0.19.0 on it also has `newer`, the release with the wheel,
+  and `held_by`, each package that rules it out with its requirement: `[{"package": "pydantic", "requires":
+  "pydantic-core==2.27.0"}]`), `abi3_only` and `build_packages` (`null`, or with [`--build-info`](#build-info) the distro
   packages to build it from source: `distro`, `command`, `packages`, `needs` and `distro_python`). With
   `loses_wheel` or `uv_may_fork`, also what the text's line says: `drops` (`null`, or the nearest newer release with
   the wheel, `version`, and the `targets` it has no wheel for that the checked release has one for), `blocked`
@@ -710,7 +712,7 @@ wheels go in a collapsed section.
 ```markdown
 ### wheelgap: 3 of 5 packages have gaps
 
-wheelgap 0.18.0 · `uv.lock` · 5 packages · Python 3.13
+wheelgap 0.19.0 · `uv.lock` · 5 packages · Python 3.13
 
 | package | version | linux-aarch64 | musl-aarch64 |
 | --- | --- | --- | --- |

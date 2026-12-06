@@ -86,8 +86,13 @@ into your project's `.agents/skills/` folder.
 The Claude Code plugin also has a non-blocking `PreToolUse` hook for simple `uv add`, `uv pip install`,
 `pip install`, `poetry add` and `pdm add` commands. It needs Python 3.11 or later as `python3` on PATH
 and uv (with an older Python it says the check was skipped). Only literal package names and exact
-`NAME==VERSION` pins are checked; options, URLs, shell expansions and compound commands are skipped, and so is a
-name that is also a file or folder in the project, which wheelgap would read as an input. It uses the project's `[tool.wheelgap]` Python and targets,
+`NAME==VERSION` pins are checked. For `uv add` the hook reads past `--dev`, `--group GROUP` and
+`--optional EXTRA` (including the equals forms for flags with values). For `pip install` and
+`uv pip install` it reads past `-U` / `--upgrade` and `-q` / `--quiet`.
+A leading `cd backend &&` checks from that directory when it resolves inside the project;
+absolute paths, parent traversal, shell expansions and other compound commands are skipped.
+Other options (including alternate indexes, requirements files and binary-selection flags), URLs
+and names that are also files or folders in the project are skipped. It uses the project's `[tool.wheelgap]` Python and targets,
 or reads them with `--suggest-targets` when missing; it never guesses missing targets.
 
 The hook runs `uvx wheelgap@latest` with `--deps --explain --suggest --json`, keeping the normal cache.
@@ -95,8 +100,12 @@ Package names and versions are looked up on PyPI; known alternate indexes and of
 For a package with a gap it adds advisory context such as:
 
 ```text
-pydantic-core 2.41.5: no wheel for Python 3.15 on linux-aarch64; 2.48.0 has one
+pydantic_core 2.27.0: no wheel for Python 3.14 on linux-x86_64; 2.35.0 has one
 ```
+
+A dependency of the package being installed gets the name of what brings it in, and no release of its own, since
+that package may pin it (pydantic pins pydantic-core exactly): `pydantic_core (needed by pydantic) 2.27.0: no wheel
+for Python 3.14 on linux-x86_64` for `uv add pydantic==2.10.0`. Names are spelt as PyPI spells them.
 
 Clean checks are silent. Target discovery and the dependency check share a 20-second limit. On timeout the
 hook reports only that it did not finish, never that the dependencies are compatible. The install still

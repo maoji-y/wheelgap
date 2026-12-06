@@ -702,6 +702,18 @@ def armlib_how(data):
         ({"kind": "upgrade", "version": "2.0rc1", "prerelease": True}, "upgrade to 2.0rc1 (a pre-release)"),
         ({"kind": "none", "reason": "loses_wheel"}, "no fix yet: every newer release with a wheel drops one"),
         ({"kind": "none", "reason": "no_newer_release", "abi3_only": True}, "; only abi3 wheels, which free-threaded"),
+        (
+            {
+                "kind": "none",
+                "reason": "held_back",
+                "newer": "2.35.0",
+                "held_by": [{"package": "pydantic", "requires": "pydantic-core==2.27.0"}],
+            },
+            "no fix yet: 2.35.0 has the wheel, but pydantic requires pydantic-core==2.27.0; upgrade or relax pydantic "
+            "first",
+        ),
+        ({"kind": "none", "reason": "held_back"}, "no fix yet: another package's requirement on it rules out"),
+        ({"kind": "none", "reason": "held_back", "held_by": [{"package": 1}]}, "no fix yet: another package's"),
         ({"kind": "none", "reason": "not_looked_up"}, "newer releases weren't looked up (the log says why)"),
         ({"kind": "none", "reason": "<b>new</b>"}, "no fix yet: <b>new</b>"),
         ({"kind": "@octocat"}, "@octocat"),
@@ -1319,3 +1331,16 @@ def test_agent_prompt_keeps_a_requirement_with_spaces():
     fix["how"] = "".join(piece["text"] for piece in fix["how_parts"])
     text = ac.report(prompt_report(entry), "", "uv.lock", "main", comment=True, gate_args=ARGS)
     assert f"armlib on linux-x86_64: {fix['how']}" in agent_prompt(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("/home/runner/my repo/sub/pyproject.toml", "sub/pyproject.toml"),  # a checkout path with a space
+        ("/home/runner/my repo", "."),
+        ("/home/runner/other/uv.lock", None),  # outside the checkout
+        ("/home/runner/my repo/../x", "../x"),  # the caller refuses `..`
+    ],
+)
+def test_portable_makes_a_path_relative_to_a_checkout_with_a_space(text, expected):
+    assert ac.portable(text, "/home/runner/my repo") == expected

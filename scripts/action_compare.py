@@ -47,7 +47,7 @@ import os
 import re
 import sys
 import unicodedata
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import quote
 
 # As wheelgap's own text output shows each status (check.CELL; a test keeps the two in step).
@@ -129,6 +129,10 @@ def name_cell(pkg: dict, target: str) -> str:
     return name
 
 
+def _holder(entry: object) -> bool:
+    return isinstance(entry, dict) and isinstance(entry.get("package"), str) and isinstance(entry.get("requires"), str)
+
+
 def fix_cell(fix: object) -> str:
     """One cell's way out, from `wheelgap diff --fix --json`'s `fix` (fix.to_json), in --fix's words."""
     if not isinstance(fix, dict):
@@ -154,6 +158,14 @@ def fix_cell(fix: object) -> str:
         reason = fix.get("reason")
         if reason == "not_looked_up":
             return "newer releases weren't looked up (the log says why)"
+        held = fix.get("held_by")
+        if reason == "held_back" and isinstance(held, list) and held and all(_holder(h) for h in held):
+            # As --fix's line says it: the release with the wheel, what rules it out, and what to move first.
+            newer = fix.get("newer")
+            text = "no fix yet: " + (f"{code(newer)} has the wheel, but " if isinstance(newer, str) else "")
+            text += ", ".join(f"{code(h['package'])} requires {code(h['requires'])}" for h in held)
+            text += f"; upgrade or relax {', '.join(dict.fromkeys(code(h['package']) for h in held))} first"
+            return text
         text = f"no fix yet: {esc(FIX_REASONS[reason]) if reason in FIX_REASONS else code(reason)}"
         if fix.get("abi3_only") is True:
             text += "; only abi3 wheels, which free-threaded Python can't use"
@@ -309,9 +321,11 @@ def portable(text: str, workspace: str) -> str | None:
             except ValueError:
                 return None
         return path.as_posix()
-    if text.startswith("/") and PROMPT_WORD.fullmatch(text):
+    if text.startswith("/"):
+        # Made relative first: the checkout's own path may have a space (a self-hosted runner's folder), and the
+        # caller checks what's left of the path.
         try:
-            return Path(text).relative_to(workspace).as_posix()
+            return PurePosixPath(text).relative_to(workspace).as_posix()
         except ValueError:
             return None
     return text

@@ -6791,7 +6791,8 @@ def test_cli_dockerfile_inputs_pytorch_index_reads_pip_flags(tmp_path, capsys, f
         tmp_path,
         "FROM python:3.12\nWORKDIR /app\nCOPY requirements.txt .\n"
         f"RUN pip install --no-cache-dir --progress-bar off {requirements} --extra-index-url {index} "
-        "--root-user-action=ignore --upgrade -q --quiet --disable-pip-version-check\n",
+        "--root-user-action=ignore --upgrade -q --quiet --disable-pip-version-check "
+        "-U --retries 3 --timeout=30 --no-compile --break-system-packages\n",
     )
     (tmp_path / "requirements.txt").write_text("torch==2.9.1\n", encoding="utf-8")
     assert main(["--dockerfile", str(path), "--dockerfile-inputs", "--json"]) == 1
@@ -7126,6 +7127,11 @@ def test_cli_dockerfile_inputs_pip_r_pytorch_index_refuses_a_lock(tmp_path, caps
         (
             "RUN pip install -r --quiet requirements-torch.txt --index-url https://download.pytorch.org/whl/cpu\n",
             "--index-url",
+        ),
+        (
+            # pip reads the word after -r as FILE, so this line has no index option and no such file.
+            "RUN pip install -r --extra-index-url https://download.pytorch.org/whl/cpu requirements-torch.txt\n",
+            "pip install",
         ),
         (
             "RUN pip install -r requirements-torch.txt -c requirements-torch.txt "

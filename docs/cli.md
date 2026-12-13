@@ -841,8 +841,9 @@ instead: uv's `Built NAME==VERSION` lines, and pip's `Created wheel for NAME: fi
 collects from an index (a column-0 `Collecting NAME` line), once the install finishes (uv's `Installed N packages`,
 pip's `Successfully installed`, or `Successfully built NAME` for `pip wheel`). A later error line
 (`error:`, `ERROR:`, `×`) makes the log a failed one unless Docker BuildKit's step numbers show it came from
-another step. For example, if step `#35` built the packages, an `ERROR:` in `#13` is ignored. Without step numbers,
-give `--from-log` just the install's output if a later CI step prints an error.
+another step. For example, if step `#35` built the packages, an `ERROR:` in `#13` is ignored when every build has a
+step number. BuildKit's own failure summary (`ERROR: failed to solve: ...`) has none, so a failed build still reads
+as failed. Without step numbers, give `--from-log` just the install's output if a later CI step prints an error.
 
 A local project, an editable install and a URL (uv's
 `Built NAME @ file:///...`, pip's `Processing ./src`, `Collecting NAME @ https://...`) are the project itself, so they

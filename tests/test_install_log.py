@@ -1457,6 +1457,13 @@ def test_a_buildkit_error_only_counts_in_the_step_that_built_packages():
     assert built_packages(log("uv-built.log") + unrelated) == []
 
 
+def test_buildkits_own_failure_summary_still_counts():
+    # A failed step's error is numbered, but BuildKit's summary at the end isn't, so the build still reads as failed.
+    text = log("uv-built-docker.log") + "#36 0.2 ERROR: Could not find a version that satisfies the requirement nope\n"
+    summary = "ERROR: failed to solve: process did not complete successfully: exit code: 1\n"
+    assert built_packages(text + summary) == []
+
+
 def test_buildkit_errors_after_pip_wheel_and_a_second_install():
     text = (
         "#7 0.1 Collecting nowheels==0.9\n"

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--from-log` keeps the packages a slow Docker install built from source when a different BuildKit step prints an error. (#1072, thanks [@maoji-y](https://github.com/maoji-y))
 - The MCP server's `explain_install_failure` reads a slow install's log too, as `--from-log` does: with no failed build, it checks the packages the install built from source, says they built rather than failed (`"built": true`), and notes each release that publishes no wheel at all. (#1070, thanks [@jay23606](https://github.com/jay23606))
 - The Action's `watch` issue no longer fails when its list of gaps waiting on upstream would make it too long for GitHub: the list is cut to fewer gaps and "and N more", or left out, and the same cut list on the next run is no change. A run that can't read the tracker's feed keeps the list the issue had when it edits the issue for a fix. (#1060, thanks [@dongheun89](https://github.com/dongheun89))
 - `--from-log --json` says which kind of log it read: `"from_log": {"kind": "failed"}` for a failed install, `"built"` for a slow one that built packages from source, and `--markdown` says the same in a line under the heading. (#1071, thanks [@flaviomartil](https://github.com/flaviomartil))
